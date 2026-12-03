@@ -32,7 +32,8 @@
     display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
   header img { width: 34px; height: 34px; border-radius: 8px; }
   header h1 { font-size: 1.3rem; margin: 0; }
-  main { max-width: 760px; margin: 0 auto; padding: 12px 12px 120px; }
+  /* Espacio inferior = altura real de la barra fija + 24 px (la altura la mide el JS) */
+  main { max-width: 760px; margin: 0 auto; padding: 12px 12px calc(var(--barh, 96px) + 24px); }
   section.card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 14px;
     box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   h2 { font-size: 1.15rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
@@ -92,10 +93,35 @@
   .tramo label.f { margin-top: 0; }
   .res-capa { margin-bottom: 18px; }
   .res-capa h3 { margin: 0 0 6px; font-size: 1.1rem; }
-  .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 10px; }
   .kv div { background: var(--soft); border-radius: 10px; padding: 8px; text-align: center; }
   .kv span { display: block; font-size: .75rem; color: var(--muted); }
   .kv b { font-size: 1.05rem; }
+  /* Un número nunca se separa de su unidad */
+  b, .nw { white-space: nowrap; }
+  /* Resultados: tabla en PC, tarjetas en celular */
+  .only-mob { display: none; }
+  @media (max-width: 599.98px) { .only-desk { display: none; } .only-mob { display: block; } }
+  .tcard { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .tcard .th { display: flex; flex-wrap: wrap; gap: 2px 8px; font-weight: 800; font-size: 1.05rem; margin-bottom: 4px; }
+  .tcard .th .nm { overflow-wrap: anywhere; }
+  .tcard .r { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 5px 0; border-top: 1px dashed var(--line); }
+  .tcard .r .k { color: var(--muted); }
+  .tcard .r .v { margin-left: auto; font-weight: 700; white-space: nowrap; text-align: right; }
+  .tcard .r .v.vg { font-size: 1.15rem; font-weight: 900; }
+  .tcard.warn { border-color: var(--red); }
+  .tcard.warn .wtxt { color: var(--red); font-weight: 700; font-size: .9rem; padding-top: 4px; }
+  .tcard.tot { background: var(--soft); border: 2px solid var(--accent); }
+  .tcard.tot .th { text-transform: uppercase; letter-spacing: .04em; }
+  .tcard.tot .r { border-top-color: rgba(127,127,127,.35); }
+  .res-capa h3 small, .fase h3 small { display: inline; }
+  /* Botón "Ver resultados" y franja fija */
+  .ver-res { width: 100%; margin-bottom: 14px; min-height: 56px; font-size: 1.1rem; }
+  .franja { display: block; width: calc(100% + 32px); margin: 0 -16px; border-radius: 0; min-height: 42px; padding: 8px 12px;
+    background: var(--card); color: var(--text); font-size: .95rem; font-weight: 700; text-align: center;
+    border-bottom: 1px solid var(--line); line-height: 1.3; }
+  .franja .ir { color: var(--muted); font-weight: 500; font-size: .8rem; }
+  #resSec, #clResSec { scroll-margin-top: calc(var(--headh, 150px) + 8px); }
   .tbl { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 10px; }
   table { border-collapse: collapse; width: 100%; font-size: .9rem; white-space: nowrap; }
   th, td { padding: 8px 8px; text-align: right; border-bottom: 1px solid var(--line); }
@@ -128,7 +154,7 @@
   .control { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .control > div { background: var(--soft); border-radius: 12px; padding: 12px 10px; text-align: center; }
   .control h3 { margin: 0 0 6px; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .04em; }
-  .control .num { font-size: 1.9rem; font-weight: 900; line-height: 1.1; }
+  .control .num { font-size: clamp(1.35rem, 7vw, 1.9rem); font-weight: 900; line-height: 1.1; }
   .control .u { font-size: .85rem; color: var(--muted); display: block; margin-bottom: 8px; }
   .control .tot { font-size: .85rem; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
   .control-sub { text-align: center; margin-bottom: 10px; font-weight: 600; }
@@ -153,6 +179,7 @@
     <button type="button" data-tab="vol">Volquetes</button>
     <button type="button" data-tab="cl">Cloruro</button>
   </nav>
+  <button type="button" class="franja" id="franja" aria-label="Ver resultados"></button>
 </header>
 
 <main>
@@ -194,7 +221,9 @@
     <button class="btn" style="width:100%" id="addTramo">+ Agregar tramo</button>
   </section>
 
-  <section class="card">
+  <button type="button" class="btn ver-res" data-ir="resSec">▼ Ver resultados</button>
+
+  <section class="card" id="resSec">
     <h2><span class="n">5</span> Resultados</h2>
     <div id="resultados"></div>
   </section>
@@ -231,7 +260,9 @@
     <div id="clCamino"></div>
   </section>
 
-  <section class="card">
+  <button type="button" class="btn ver-res" data-ir="clResSec">▼ Ver resultados</button>
+
+  <section class="card" id="clResSec">
     <h2><span class="n">4</span> Resultados por tramo</h2>
     <div id="clRes"></div>
   </section>
@@ -347,7 +378,7 @@
   /* ---------- Capas ---------- */
   function renderCapas() {
     $('capas').innerHTML = S.capas.length ? S.capas.map(function (c) {
-      var anchoGen = num(S.ancho) > 0 ? f2(num(S.ancho)) : '—';
+      var anchoGen = num(S.ancho) > 0 ? f2m(num(S.ancho)) : '—';
       return '<div class="capa' + (c.activa ? '' : ' off') + '" data-id="' + c.id + '">' +
         '<div class="capa-top"><div class="capa-title">' + esc(NOMBRES[c.tipo]) +
         (c.tipo === 'Relleno' ? '<small>capa opcional</small>' : '') + '</div>' +
@@ -374,7 +405,7 @@
       var e = C.espesores(c);
       var ok = isFinite(e.suelto) && isFinite(e.comp) && e.suelto > 0 && e.comp > 0;
       box.innerHTML = ok
-        ? 'Espesor suelto a extender: <b>' + f2(e.suelto) + ' m</b><br>Espesor compactado final: <b>' + f2(e.comp) + ' m</b>'
+        ? 'Espesor suelto a extender: <b>' + f2m(e.suelto) + ' m</b><br>Espesor compactado final: <b>' + f2m(e.comp) + ' m</b>'
         : '<span class="err">Revisa el espesor y el factor.</span>';
     });
   }
@@ -490,7 +521,7 @@
       card.querySelector('[data-k="factor"]').classList.toggle('bad', !(num(c.factor) > 0));
       card.querySelector('[data-k="ancho"]').classList.toggle('bad', c.ancho !== '' && !(num(c.ancho) > 0));
       card.querySelector('[data-k="ancho"]').previousElementSibling.querySelector('small').textContent =
-        'opcional, vacío = ' + (num(S.ancho) > 0 ? f2(num(S.ancho)) : '—');
+        'opcional, vacío = ' + (num(S.ancho) > 0 ? f2m(num(S.ancho)) : '—');
     });
     document.querySelectorAll('.tramo').forEach(function (row) {
       var t = findTramo(row.getAttribute('data-id')); if (!t) return;
@@ -499,6 +530,14 @@
   }
 
   /* ---------- Resultados ---------- */
+  // Tarjetas de resultados (celular): cabecera "Tramo 01 - 304.87 ml" y filas etiqueta / valor
+  function cabTramo(f) {
+    return '<div class="th"><span class="nm">' + esc(f.nombre) + '</span><span class="nw">- ' + f2m(f.longitud) + ' ml</span></div>';
+  }
+  function fila(k, v, grande) {
+    return '<div class="r"><span class="k">' + k + '</span><span class="v' + (grande ? ' vg' : '') + '">' + v + '</span></div>';
+  }
+
   function renderResultados() {
     var out = $('resultados');
     var cap = capacidad();
@@ -513,32 +552,47 @@
       var c = x.capa, r = x.res;
       if (!r) return '<div class="res-capa"><h3>' + esc(c.nombre) + '</h3><p class="err">Datos incompletos en esta capa.</p></div>';
       var avisos = [];
-      var filas = r.filas.filter(function (f) { return f.longitud > 0; }).map(function (f) {
+      var validas = r.filas.filter(function (f) { return f.longitud > 0; });
+      var filas = validas.map(function (f) {
         if (f.margenJusto && f.volSuelto > 0) avisos.push(f.nombre);
         return '<tr class="' + (f.margenJusto ? 'warn' : '') + '"><td>' + esc(f.nombre) + (f.margenJusto ? ' ⚠' : '') + '</td>' +
-          '<td>' + f2(f.longitud) + '</td><td>' + f2(f.area) + '</td><td>' + f2(f.volSuelto) + '</td>' +
-          '<td>' + f2(f.volComp) + '</td><td class="v">' + f.viajes + '</td><td>' + f2(f.sobrante) + '</td></tr>';
+          '<td>' + f2m(f.longitud) + '</td><td>' + f2m(f.area) + '</td><td>' + f2m(f.volSuelto) + '</td>' +
+          '<td>' + f2m(f.volComp) + '</td><td class="v">' + f.viajes + '</td><td>' + f2m(f.sobrante) + '</td></tr>';
       }).join('');
-      var t = r.total;
-      return '<div class="res-capa"><h3>' + esc(c.nombre) + ' <small class="muted">(' + (c.tipoEspesor === 'suelto' ? 'suelto' : 'compactado') +
-        ' ' + f2(num(c.espesor)) + ' m · F ' + f2(num(c.factor)) + ' · ancho ' + f2(r.ancho) + ' m)</small></h3>' +
-        '<div class="kv"><div><span>Rendimiento</span><b>' + f2(r.rendimiento) + '</b> <span>ml/viaje</span></div>' +
-        '<div><span>Esp. suelto</span><b>' + f2(r.espSuelto) + '</b> <span>m</span></div>' +
-        '<div><span>Esp. compactado</span><b>' + f2(r.espComp) + '</b> <span>m</span></div></div>' +
-        '<div class="tbl"><table><thead><tr><th>Tramo</th><th>Long. (ml)</th><th>Área (m²)</th><th>Vol. suelto (m³)</th>' +
+      var t = r.total, sobFrente = t.viajesUnFrente * cap - t.volSuelto;
+      // Celular: una tarjeta por tramo + tarjeta TOTAL
+      var tarjetas = validas.map(function (f) {
+        return '<div class="tcard' + (f.margenJusto ? ' warn' : '') + '">' + cabTramo(f) +
+          fila('Área', f2m(f.area) + ' m²') + fila('Vol. suelto', f2m(f.volSuelto) + ' m³') +
+          fila('Vol. compactado', f2m(f.volComp) + ' m³') + fila('Viajes', String(f.viajes), true) +
+          fila('Sobrante', f2m(f.sobrante) + ' m³') +
+          (f.margenJusto ? '<div class="wtxt">⚠ Margen justo, prever 1 viaje de respaldo</div>' : '') + '</div>';
+      }).join('') +
+        '<div class="tcard tot"><div class="th">Total ' + esc(c.nombre) + '</div>' +
+        fila('Longitud total', f2m(t.longitud) + ' ml') + fila('Área total', f2m(t.area) + ' m²') +
+        fila('Vol. suelto total', f2m(t.volSuelto) + ' m³') + fila('Vol. compactado total', f2m(t.volComp) + ' m³') +
+        fila('Viajes por tramo', String(t.viajes), true) + fila('Viajes como un solo frente', String(t.viajesUnFrente), true) +
+        fila('Sobrante total (por tramo)', f2m(t.sobrante) + ' m³') + fila('Sobrante (un solo frente)', f2m(sobFrente) + ' m³') + '</div>';
+      return '<div class="res-capa"><h3>' + esc(c.nombre) + ' <small class="muted">(<span class="nw">' +
+        (c.tipoEspesor === 'suelto' ? 'suelto' : 'compactado') + ' ' + f2m(num(c.espesor)) + ' m</span> · <span class="nw">F ' +
+        f2m(num(c.factor)) + '</span> · <span class="nw">ancho ' + f2m(r.ancho) + ' m</span>)</small></h3>' +
+        '<div class="kv"><div><span>Rendimiento</span><b>' + f2m(r.rendimiento) + ' ml/viaje</b></div>' +
+        '<div><span>Esp. suelto</span><b>' + f2m(r.espSuelto) + ' m</b></div>' +
+        '<div><span>Esp. compactado</span><b>' + f2m(r.espComp) + ' m</b></div></div>' +
+        '<div class="only-desk"><div class="tbl"><table><thead><tr><th>Tramo</th><th>Long. (ml)</th><th>Área (m²)</th><th>Vol. suelto (m³)</th>' +
         '<th>Vol. comp. (m³)</th><th>Viajes</th><th>Sobrante (m³)</th></tr></thead><tbody>' + filas +
-        '<tr class="total"><td>TOTAL</td><td>' + f2(t.longitud) + '</td><td>' + f2(t.area) + '</td><td>' + f2(t.volSuelto) +
-        '</td><td>' + f2(t.volComp) + '</td><td class="v">' + t.viajes + '</td><td>' + f2(t.sobrante) + '</td></tr>' +
+        '<tr class="total"><td>TOTAL</td><td>' + f2m(t.longitud) + '</td><td>' + f2m(t.area) + '</td><td>' + f2m(t.volSuelto) +
+        '</td><td>' + f2m(t.volComp) + '</td><td class="v">' + t.viajes + '</td><td>' + f2m(t.sobrante) + '</td></tr>' +
         '<tr class="total"><td colspan="5" style="text-align:left">Viajes si se despacha como un solo frente</td><td class="v">' +
-        t.viajesUnFrente + '</td><td>' + f2(t.viajesUnFrente * cap - t.volSuelto) + '</td></tr>' +
+        t.viajesUnFrente + '</td><td>' + f2m(sobFrente) + '</td></tr>' +
         '</tbody></table></div>' +
         avisos.map(function (n) { return '<div class="warn-msg">⚠ ' + esc(n) + ': margen justo, prever 1 viaje de respaldo</div>'; }).join('') +
-        '</div>';
+        '</div><div class="only-mob">' + tarjetas + '</div></div>';
     }).join('');
 
     html += '<div class="resumen"><div><b>' + esc(VIAS[S.via].nombre) + '</b></div><div>Viajes totales (todas las capas, por tramo)</div>' +
       '<div class="big">' + R.totalPorTramo + '</div>' +
-      '<div>Como un solo frente: <b>' + R.totalUnFrente + '</b> · Volquete ' + f2(cap) + ' m³</div><ul>' +
+      '<div>Como un solo frente: <b>' + R.totalUnFrente + '</b> · <span class="nw">Volquete ' + f2m(cap) + ' m³</span></div><ul>' +
       R.capas.map(function (x) {
         return '<li><span>' + esc(x.capa.nombre) + '</span><b>' + (x.res ? x.res.total.viajes + ' viajes' : '—') + '</b></li>';
       }).join('') + '</ul></div>';
@@ -553,7 +607,7 @@
   }
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tab]'); if (!b) return;
-    S.tab = b.getAttribute('data-tab'); guardar(); renderTab(); window.scrollTo(0, 0);
+    S.tab = b.getAttribute('data-tab'); guardar(); renderTab(); renderFranja(); window.scrollTo(0, 0);
   });
 
   /* ---------- Cloruro ---------- */
@@ -587,8 +641,8 @@
   function renderFundoPanel() {
     var f = fundoActual(), html;
     if (f.tipo === 'base') {
-      html = '<div class="dosis-fija"><div>Batido<b>' + f2(num(f.batido)) + '</b>kg/m²</div>' +
-        '<div>Sello<b>' + f2(num(f.sello)) + '</b>kg/m²</div></div>' +
+      html = '<div class="dosis-fija"><div>Batido<b>' + f2m(num(f.batido)) + '</b>kg/m²</div>' +
+        '<div>Sello<b>' + f2m(num(f.sello)) + '</b>kg/m²</div></div>' +
         '<p class="note">Dosis fija de este fundo. Para otras dosis elige «Personalizado» y guárdalas como fundo nuevo.</p>';
     } else if (f.tipo === 'guardado') {
       html = '<label class="f">Nombre del fundo</label><input type="text" data-f="nombre" value="' + esc(f.nombre) + '" autocomplete="off">' +
@@ -671,8 +725,8 @@
     var R = calcularClorurosTodo(), anchoOk = num(S.ancho) > 0;
     var validos = S.tramos.filter(function (t) { return num(t.longitud) > 0; });
     var totalL = validos.reduce(function (s, t) { return s + num(t.longitud); }, 0);
-    $('clSub').textContent = R.fundo.nombre + ' · cisterna ' + (R.t > 0 ? f2(R.t) + ' t' : '—') +
-      ' · ancho ' + (anchoOk ? f2(num(S.ancho)) + ' m' : '—');
+    $('clSub').innerHTML = esc(R.fundo.nombre) + ' · <span class="nw">cisterna ' + (R.t > 0 ? f2m(R.t) + ' t' : '—') +
+      '</span> · <span class="nw">ancho ' + (anchoOk ? f2m(num(S.ancho)) + ' m' : '—') + '</span>';
     var caja = function (titulo, r) {
       return '<div><h3>' + titulo + '</h3>' + (r
         ? '<div class="num">' + f2m(r.kgMl) + '</div><span class="u">kg / ml</span>' +
@@ -683,7 +737,7 @@
     };
     $('clControl').innerHTML = '<div class="control">' + caja('Batido', R.batido) + caja('Sello', R.sello) + '</div>';
 
-    $('clCamino').innerHTML = '<p>Ancho general: <b>' + (anchoOk ? f2(num(S.ancho)) + ' m' : '<span class="err">no válido</span>') +
+    $('clCamino').innerHTML = '<p>Ancho general: <b>' + (anchoOk ? f2m(num(S.ancho)) + ' m' : '<span class="err">no válido</span>') +
       '</b><br>Tramos: <b>' + validos.length + '</b> · longitud total <b>' + f2m(totalL) + ' ml</b></p>' +
       '<p class="note">Se usan los mismos tramos y el ancho de la pestaña Volquetes.</p>' +
       '<button type="button" class="btn-sec" style="width:100%" id="irVol">Editar ancho y tramos</button>';
@@ -693,26 +747,38 @@
     var cap = R.t * 1000;
     var tabla = function (titulo, dosis, r) {
       if (!r) return '<div class="fase"><h3>' + titulo + '</h3><p class="err">Datos incompletos.</p></div>';
-      var filas = r.filas.filter(function (f) { return f.longitud > 0; }).map(function (f) {
+      var validas = r.filas.filter(function (f) { return f.longitud > 0; });
+      var filas = validas.map(function (f) {
         return '<tr><td>' + esc(f.nombre) + '</td><td>' + f2m(f.longitud) + '</td><td>' + f2m(f.kg) + '</td><td class="v">' + f.cisternas +
           '</td><td>' + f2m(f.kg / 1000) + '</td><td>' + f2m(f.sobrante) + '</td></tr>';
       }).join('');
-      var t = r.total;
-      return '<div class="fase"><h3>' + titulo + ' <small class="muted">(' + f2(num(dosis)) + ' kg/m² · ' + f2m(r.kgMl) + ' kg/ml · rinde ' +
-        f2m(r.rinde) + ' ml/cisterna)</small></h3>' +
-        '<div class="tbl"><table><thead><tr><th>Tramo</th><th>Long. (ml)</th><th>Sal (kg)</th><th>Cisternas</th><th>Sal (t)</th>' +
+      var t = r.total, sobFrente = t.cisternasUnFrente * cap - t.kg;
+      // Celular: misma tarjeta y mismo orden para batido y sello
+      var tarjetas = validas.map(function (f) {
+        return '<div class="tcard">' + cabTramo(f) +
+          fila('Sal', f2m(f.kg) + ' kg (' + f2m(f.kg / 1000) + ' t)') + fila('Cisternas', String(f.cisternas), true) +
+          fila('Sobrante', f2m(f.sobrante) + ' kg') + '</div>';
+      }).join('') +
+        '<div class="tcard tot"><div class="th">Total ' + titulo + '</div>' +
+        fila('Longitud total', f2m(t.longitud) + ' ml') + fila('Sal total', f2m(t.kg) + ' kg (' + f2m(t.kg / 1000) + ' t)') +
+        fila('Cisternas por tramo', String(t.cisternas), true) + fila('Cisternas como un solo frente', String(t.cisternasUnFrente), true) +
+        fila('Sobrante total (por tramo)', f2m(t.sobrante) + ' kg') + fila('Sobrante (un solo frente)', f2m(sobFrente) + ' kg') + '</div>';
+      return '<div class="fase"><h3>' + titulo + ' <small class="muted">(<span class="nw">' + f2m(num(dosis)) + ' kg/m²</span> · <span class="nw">' +
+        f2m(r.kgMl) + ' kg/ml</span> · <span class="nw">rinde ' + f2m(r.rinde) + ' ml/cisterna</span>)</small></h3>' +
+        '<div class="only-desk"><div class="tbl"><table><thead><tr><th>Tramo</th><th>Long. (ml)</th><th>Sal (kg)</th><th>Cisternas</th><th>Sal (t)</th>' +
         '<th>Sobrante (kg)</th></tr></thead><tbody>' + filas +
         '<tr class="total"><td>TOTAL</td><td>' + f2m(t.longitud) + '</td><td>' + f2m(t.kg) + '</td><td class="v">' + t.cisternas +
         '</td><td>' + f2m(t.kg / 1000) + '</td><td>' + f2m(t.sobrante) + '</td></tr>' +
         '<tr class="total"><td colspan="3" style="text-align:left">Cisternas como un solo frente</td><td class="v">' + t.cisternasUnFrente +
-        '</td><td></td><td>' + f2m(t.cisternasUnFrente * cap - t.kg) + '</td></tr></tbody></table></div></div>';
+        '</td><td></td><td>' + f2m(sobFrente) + '</td></tr></tbody></table></div></div>' +
+        '<div class="only-mob">' + tarjetas + '</div></div>';
     };
     out.innerHTML = tabla('Batido', R.fundo.batido, R.batido) + tabla('Sello', R.fundo.sello, R.sello);
   }
   function textoCloruro() {
     var R = calcularClorurosTodo();
-    var L = ['', '*CLORURO*', 'Fundo: ' + R.fundo.nombre + ' (batido ' + f2(num(R.fundo.batido)) + ' / sello ' + f2(num(R.fundo.sello)) + ' kg/m2)',
-      'Cisterna: ' + (R.t > 0 ? f2(R.t) : '—') + ' t'];
+    var L = ['', '*CLORURO*', 'Fundo: ' + R.fundo.nombre + ' (batido ' + f2m(num(R.fundo.batido)) + ' / sello ' + f2m(num(R.fundo.sello)) + ' kg/m2)',
+      'Cisterna: ' + (R.t > 0 ? f2m(R.t) : '—') + ' t'];
     [['Batido', R.batido], ['Sello', R.sello]].forEach(function (x) {
       var r = x[1];
       L.push('', '*' + x[0] + '*');
@@ -732,22 +798,22 @@
   /* ---------- WhatsApp ---------- */
   function textoResumen() {
     var cap = capacidad();
-    var L = ['*CALC VOLQUETES*', 'Tipo de vía: ' + VIAS[S.via].nombre, 'Ancho camino: ' + f2(num(S.ancho)) + ' m', 'Volquete: ' + (cap > 0 ? f2(cap) : '—') + ' m3', '', '*Tramos:*'];
-    S.tramos.forEach(function (t) { L.push('- ' + t.nombre + ': ' + (num(t.longitud) > 0 ? f2(num(t.longitud)) : '—') + ' ml'); });
+    var L = ['*CALC VOLQUETES*', 'Tipo de vía: ' + VIAS[S.via].nombre, 'Ancho camino: ' + f2m(num(S.ancho)) + ' m', 'Volquete: ' + (cap > 0 ? f2m(cap) : '—') + ' m3', '', '*Tramos:*'];
+    S.tramos.forEach(function (t) { L.push('- ' + t.nombre + ': ' + (num(t.longitud) > 0 ? f2m(num(t.longitud)) : '—') + ' ml'); });
     if (!(cap > 0) || !(num(S.ancho) > 0)) return L.join('\n') + '\n' + textoCloruro();
     var R = C.calcularTodo(estadoCalc());
     R.capas.forEach(function (x) {
       var c = x.capa, r = x.res;
-      L.push('', '*' + c.nombre + '* (' + f2(num(c.espesor)) + ' m ' + c.tipoEspesor + ', F ' + f2(num(c.factor)) + ')');
+      L.push('', '*' + c.nombre + '* (' + f2m(num(c.espesor)) + ' m ' + c.tipoEspesor + ', F ' + f2m(num(c.factor)) + ')');
       if (!r) { L.push('Datos incompletos'); return; }
-      L.push('Esp. suelto ' + f2(r.espSuelto) + ' m | comp. ' + f2(r.espComp) + ' m | Ancho ' + f2(r.ancho) + ' m');
-      L.push('Rendimiento: ' + f2(r.rendimiento) + ' ml/viaje');
+      L.push('Esp. suelto ' + f2m(r.espSuelto) + ' m | comp. ' + f2m(r.espComp) + ' m | Ancho ' + f2m(r.ancho) + ' m');
+      L.push('Rendimiento: ' + f2m(r.rendimiento) + ' ml/viaje');
       r.filas.forEach(function (f) {
         if (!(f.longitud > 0)) return;
-        L.push('- ' + f.nombre + ': ' + f2(f.volSuelto) + ' m3 -> ' + f.viajes + ' viajes (sobra ' + f2(f.sobrante) + ' m3)' +
+        L.push('- ' + f.nombre + ': ' + f2m(f.volSuelto) + ' m3 -> ' + f.viajes + ' viajes (sobra ' + f2m(f.sobrante) + ' m3)' +
           (f.margenJusto ? ' ⚠ margen justo' : ''));
       });
-      L.push('Total: ' + f2(r.total.volSuelto) + ' m3 suelto / ' + f2(r.total.volComp) + ' m3 comp.');
+      L.push('Total: ' + f2m(r.total.volSuelto) + ' m3 suelto / ' + f2m(r.total.volComp) + ' m3 comp.');
       L.push('Viajes por tramo: ' + r.total.viajes + ' | Un solo frente: ' + r.total.viajesUnFrente);
     });
     L.push('', '*TOTAL GENERAL: ' + R.totalPorTramo + ' viajes* (un solo frente: ' + R.totalUnFrente + ')');
@@ -763,10 +829,46 @@
     S = estadoInicial(S.via); S.tab = tab; guardar(); renderTodo();
   });
 
-  function actualizar() { guardar(); marcarInvalidos(); renderResultados(); renderCloruro(); }
+  /* ---------- Franja fija con el resultado principal + "Ver resultados" ---------- */
+  function plural(n, s) { return n + ' ' + s + (n === 1 ? '' : 's'); }
+  function textoFranja() {
+    if (S.tab === 'cl') {
+      var Q = calcularClorurosTodo();
+      var hay = S.tramos.some(function (t) { return num(t.longitud) > 0; });
+      if (!hay || !Q.batido || !Q.sello) return 'Completa los datos para ver las cisternas';
+      return '<span class="nw">Batido: ' + plural(Q.batido.total.cisternas, 'cisterna') + '</span> · <span class="nw">Sello: ' +
+        plural(Q.sello.total.cisternas, 'cisterna') + '</span>';
+    }
+    var cap = capacidad();
+    var hayT = S.tramos.some(function (t) { return num(t.longitud) > 0; });
+    if (!(cap > 0) || !(num(S.ancho) > 0) || !hayT) return 'Completa los datos para ver los viajes';
+    var R = C.calcularTodo(estadoCalc());
+    var rends = R.capas.filter(function (x) { return x.res; }).map(function (x) { return f2m(x.res.rendimiento); });
+    if (!rends.length) return 'Completa los datos para ver los viajes';
+    return '<span class="nw">Viajes totales: ' + R.totalPorTramo + '</span> · <span class="nw">' + rends.join(' / ') + ' ml/viaje</span>';
+  }
+  function renderFranja() { $('franja').innerHTML = textoFranja() + ' <span class="ir">▼ ver</span>'; medir(); }
+  function irAResultados(id) { $(id).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  $('franja').addEventListener('click', function () { irAResultados(S.tab === 'cl' ? 'clResSec' : 'resSec'); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ir]'); if (b) irAResultados(b.getAttribute('data-ir'));
+  });
+  // Mide la cabecera fija y la barra de abajo para que nada quede tapado
+  function medir() {
+    var st = document.documentElement.style;
+    st.setProperty('--barh', document.querySelector('.actions').offsetHeight + 'px');
+    st.setProperty('--headh', document.querySelector('header').offsetHeight + 'px');
+  }
+  window.addEventListener('resize', medir);
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(medir);
+    ro.observe(document.querySelector('.actions')); ro.observe(document.querySelector('header'));
+  }
+
+  function actualizar() { guardar(); marcarInvalidos(); renderResultados(); renderCloruro(); renderFranja(); }
   function renderTodo() {
     renderTab(); renderVia(); renderGenerales(); renderCapas(); renderTramos(); renderResultados();
-    renderFundoSelect(); renderFundoPanel(); renderCisterna(); renderCloruro();
+    renderFundoSelect(); renderFundoPanel(); renderCisterna(); renderCloruro(); renderFranja();
   }
   renderTodo();
 

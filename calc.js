@@ -113,6 +113,7 @@
 
   // 2 decimales con separador de miles: 9544.92 -> "9,544.92"
   function f2m(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '—';
     var s = f2(n), p = s.split('.');
     return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + p[1];
   }

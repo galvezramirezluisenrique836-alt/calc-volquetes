@@ -1,5 +1,5 @@
 /* Calc Volquetes - service worker (funciona sin internet) */
-const CACHE = 'calc-volquetes-v5';
+const CACHE = 'calc-volquetes-v6';
 const ARCHIVOS = [
   './',
   './index.html',
