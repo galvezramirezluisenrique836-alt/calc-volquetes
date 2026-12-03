@@ -1,5 +1,5 @@
 /* Calc Volquetes - service worker (funciona sin internet) */
-const CACHE = 'calc-volquetes-v2';
+const CACHE = 'calc-volquetes-v3';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -22,12 +22,13 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Red primero para tener la última versión; si no hay internet, usa la caché.
+// Red primero (sin usar la caché HTTP de 10 min de GitHub Pages) para tener siempre la última versión;
+// si no hay internet, usa la copia guardada.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req)
+    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then((res) => {
         if (res && res.ok) {
           const copia = res.clone();
