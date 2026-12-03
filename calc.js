@@ -85,13 +85,45 @@
     return { capas: capas, totalPorTramo: totalPorTramo, totalUnFrente: totalUnFrente };
   }
 
+  /**
+   * Cloruro: calcula una fase (batido o sello) sobre todos los tramos.
+   * dosis en kg de sal por m2; kgCisterna = toneladas * 1000.
+   * @returns {object|null} null si los datos no son válidos
+   */
+  function calcularCloruro(tramos, ancho, dosis, kgCisterna) {
+    var a = num(ancho), d = num(dosis), cap = num(kgCisterna);
+    if (!(a > 0) || !(d > 0) || !(cap > 0)) return null;
+    var kgMl = d * a;                     // Kg por ml = dosis * ancho
+    var rinde = cap / (d * a);            // ml que rinde una cisterna
+    var filas = [];
+    var tot = { longitud: 0, kg: 0, cisternas: 0, sobrante: 0 };
+    tramos.forEach(function (t) {
+      var L = num(t.longitud);
+      if (!(L > 0)) L = 0;
+      var kg = L * a * d;                 // Kg por tramo = longitud * ancho * dosis
+      var cisternas = kg > 0 ? ceilSafe(kg / cap) : 0;
+      var sobrante = cisternas * cap - kg;
+      if (Math.abs(sobrante) < EPS) sobrante = 0;
+      filas.push({ nombre: t.nombre, longitud: L, kg: kg, cisternas: cisternas, sobrante: sobrante });
+      tot.longitud += L; tot.kg += kg; tot.cisternas += cisternas; tot.sobrante += sobrante;
+    });
+    tot.cisternasUnFrente = tot.kg > 0 ? ceilSafe(tot.kg / cap) : 0;
+    return { kgMl: kgMl, rinde: rinde, filas: filas, total: tot };
+  }
+
+  // 2 decimales con separador de miles: 9544.92 -> "9,544.92"
+  function f2m(n) {
+    var s = f2(n), p = s.split('.');
+    return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + p[1];
+  }
+
   function f2(n) {
     return (Math.round((n + (n >= 0 ? EPS : -EPS)) * 100) / 100).toFixed(2);
   }
 
   var api = {
     espesores: espesores, calcularCapa: calcularCapa, calcularTodo: calcularTodo,
-    ceilSafe: ceilSafe, f2: f2, num: num
+    calcularCloruro: calcularCloruro, ceilSafe: ceilSafe, f2: f2, f2m: f2m, num: num
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CalcVolquetes = api;

@@ -23,3 +23,11 @@ En los tres se puede agregar la capa opcional **Mejoramiento / Relleno**.
 
 ## Pruebas
 `node test.js`
+
+## Pestaña Cloruro
+Usa los mismos tramos y el ancho general. Dosis en kg de sal por m² (batido y sello).
+- Fundos: Vanguard Pisco (7 / 3), Vanguard Ica (4 / 2), Personalizado y fundos propios guardados.
+- Cisterna: 10, 15, 20, 25, 30 t u otro valor (kg_cisterna = t × 1000).
+- Kg/ml = dosis × ancho · Rinde (ml/cisterna) = kg_cisterna / (dosis × ancho)
+- Kg por tramo = longitud × ancho × dosis · Cisternas = redondear hacia arriba(kg / kg_cisterna)
+- Sobrante (kg) = cisternas × kg_cisterna − kg

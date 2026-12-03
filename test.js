@@ -55,4 +55,47 @@ check('Subbase por tramo', t.capas[0].res.total.viajes, 28);
 check('Base por tramo', t.capas[1].res.total.viajes, 33);
 check('total general por tramo', t.totalPorTramo, 61);
 
+// ---------------- CLORURO ----------------
+const f2m = C.f2m;
+const cl = (dosis, t) => C.calcularCloruro(tramos, 4, dosis, t * 1000);
+const kgs = (r) => r.filas.map((f) => f2m(f.kg)).join(' | ');
+const cis = (r) => r.filas.map((f) => f.cisternas).join(',');
+
+console.log('PRUEBA A (Vanguard Pisco, cisterna 30 t)');
+let b = cl(7, 30), s = cl(3, 30);
+check('batido kg/ml', f2m(b.kgMl), '28.00');
+check('batido rinde', f2m(b.rinde), '1,071.43');
+check('batido kg', kgs(b), '9,544.92 | 10,844.68 | 3,254.72');
+check('batido total kg', f2m(b.total.kg), '23,644.32');
+check('batido total t', f2m(b.total.kg / 1000), '23.64');
+check('batido cisternas', cis(b), '1,1,1');
+check('batido por tramo', b.total.cisternas, 3);
+check('batido un solo frente', b.total.cisternasUnFrente, 1);
+check('sello kg/ml', f2m(s.kgMl), '12.00');
+check('sello rinde', f2m(s.rinde), '2,500.00');
+check('sello kg', kgs(s), '4,090.68 | 4,647.72 | 1,394.88');
+check('sello total kg', f2m(s.total.kg), '10,133.28');
+check('sello cisternas', cis(s), '1,1,1');
+check('sello por tramo', s.total.cisternas, 3);
+check('sello un solo frente', s.total.cisternasUnFrente, 1);
+check('sobrante batido T01', f2m(b.filas[0].sobrante), '20,455.08');
+
+console.log('PRUEBA B (Vanguard Ica, cisterna 30 t)');
+b = cl(4, 30); s = cl(2, 30);
+check('batido kg/ml', f2m(b.kgMl), '16.00');
+check('batido rinde', f2m(b.rinde), '1,875.00');
+check('batido kg', kgs(b), '5,454.24 | 6,196.96 | 1,859.84');
+check('batido total kg', f2m(b.total.kg), '13,511.04');
+check('sello kg/ml', f2m(s.kgMl), '8.00');
+check('sello rinde', f2m(s.rinde), '3,750.00');
+check('sello kg', kgs(s), '2,727.12 | 3,098.48 | 929.92');
+check('sello total kg', f2m(s.total.kg), '6,755.52');
+
+console.log('PRUEBA C (Vanguard Pisco, cisterna 10 t)');
+b = cl(7, 10);
+check('batido rinde', f2m(b.rinde), '357.14');
+check('batido cisternas', cis(b), '1,2,1');
+check('batido por tramo', b.total.cisternas, 4);
+check('batido un solo frente', b.total.cisternasUnFrente, 3);
+
 console.log('\nTODAS LAS PRUEBAS OK');

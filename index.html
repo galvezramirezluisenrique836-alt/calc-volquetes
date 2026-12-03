@@ -117,16 +117,46 @@
     padding-bottom: calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 2fr 1fr; gap: 10px;
     box-shadow: 0 -2px 10px rgba(0,0,0,.18); z-index: 5; }
   .actions > * { max-width: 100%; }
+  /* Pestañas */
+  header { display: block; padding-bottom: 0; }
+  .hrow { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 -4px; }
+  .tabs button { border-radius: 12px 12px 0 0; min-height: 50px; font-size: 1.1rem; background: rgba(0,0,0,.12);
+    color: var(--accent-text); }
+  .tabs button.on { background: var(--bg); color: var(--text); }
+  /* Cloruro */
+  .control { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .control > div { background: var(--soft); border-radius: 12px; padding: 12px 10px; text-align: center; }
+  .control h3 { margin: 0 0 6px; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .04em; }
+  .control .num { font-size: 1.9rem; font-weight: 900; line-height: 1.1; }
+  .control .u { font-size: .85rem; color: var(--muted); display: block; margin-bottom: 8px; }
+  .control .tot { font-size: .85rem; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+  .control-sub { text-align: center; margin-bottom: 10px; font-weight: 600; }
+  .dosis-fija { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .dosis-fija div { background: var(--soft); border-radius: 10px; padding: 10px; text-align: center; }
+  .dosis-fija b { display: block; font-size: 1.4rem; }
+  .note { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+  .row-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .row-btns > * { flex: 1 1 45%; }
+  .fase { margin-top: 16px; }
+  .fase h3 { margin: 0 0 6px; }
   @media (min-width: 790px) { .actions { left: 50%; transform: translateX(-50%); width: 760px; border-radius: 14px 14px 0 0; } }
 </style>
 </head>
 <body>
 <header>
-  <img src="icons/icon-192.png" alt="">
-  <h1>Calc Volquetes</h1>
+  <div class="hrow">
+    <img src="icons/icon-192.png" alt="">
+    <h1>Calc Volquetes</h1>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="vol">Volquetes</button>
+    <button type="button" data-tab="cl">Cloruro</button>
+  </nav>
 </header>
 
 <main>
+ <div id="tab-vol">
   <section class="card">
     <h2><span class="n">1</span> Tipo de vía</h2>
     <div class="seg seg-via" id="via">
@@ -140,8 +170,12 @@
     <h2><span class="n">2</span> Datos generales</h2>
     <label class="f" for="ancho">Ancho del camino (m)</label>
     <input type="text" inputmode="decimal" id="ancho" autocomplete="off">
-    <label class="f">Capacidad del volquete (m³)</label>
-    <div class="chips" id="chips"></div>
+    <label class="f" for="capSel">Capacidad del volquete (m³)</label>
+    <select id="capSel">
+      <option value="6">6 m³</option><option value="8">8 m³</option><option value="10">10 m³</option>
+      <option value="15">15 m³</option><option value="20">20 m³</option><option value="25">25 m³</option>
+      <option value="otro">Otro...</option>
+    </select>
     <div id="otroWrap" hidden>
       <label class="f" for="capOtro">Otra capacidad (m³)</label>
       <input type="text" inputmode="decimal" id="capOtro" placeholder="ej. 17.5" autocomplete="off">
@@ -164,6 +198,44 @@
     <h2><span class="n">5</span> Resultados</h2>
     <div id="resultados"></div>
   </section>
+ </div>
+
+ <div id="tab-cl" hidden>
+  <section class="card">
+    <div class="control-sub" id="clSub"></div>
+    <div id="clControl"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">1</span> Fundo / dosificación</h2>
+    <label class="f" for="fundo">Fundo <small>(dosis en kg de sal por m²)</small></label>
+    <select id="fundo"></select>
+    <div id="fundoPanel"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span> Capacidad de la cisterna</h2>
+    <label class="f" for="cisSel">Capacidad (toneladas)</label>
+    <select id="cisSel">
+      <option value="10">10 t</option><option value="15">15 t</option><option value="20">20 t</option>
+      <option value="25">25 t</option><option value="30">30 t</option><option value="otro">Otro...</option>
+    </select>
+    <div id="cisOtroWrap" hidden>
+      <label class="f" for="cisOtro">Otra capacidad (t)</label>
+      <input type="text" inputmode="decimal" id="cisOtro" placeholder="ej. 12.5" autocomplete="off">
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span> Camino</h2>
+    <div id="clCamino"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span> Resultados por tramo</h2>
+    <div id="clRes"></div>
+  </section>
+ </div>
 </main>
 
 <div class="actions">
@@ -175,9 +247,17 @@
 <script>
 (function () {
   'use strict';
-  var C = window.CalcVolquetes, f2 = C.f2, num = C.num;
+  var C = window.CalcVolquetes, f2 = C.f2, f2m = C.f2m, num = C.num;
   var KEY = 'calc-volquetes-v1';
+  var KEY_FUNDOS = 'calc-volquetes-fundos';   // aparte, para que "Limpiar" no borre los fundos guardados
   var CAPACIDADES = [6, 8, 10, 15, 20, 25];
+  var CISTERNAS = [10, 15, 20, 25, 30];
+  // Fundos de fábrica (dosis en kg de sal por m2)
+  var FUNDOS_BASE = [
+    { id: 'pisco', nombre: 'Vanguard Pisco', batido: '7', sello: '3' },
+    { id: 'ica', nombre: 'Vanguard Ica', batido: '4', sello: '2' }
+  ];
+  function clInicial() { return { fundo: 'pisco', persBatido: '7', persSello: '3', cisSel: 30, cisOtro: '' }; }
   // Nombre que se muestra de cada tipo de capa
   var NOMBRES = { Subbase: 'Subbase', Base: 'Base', Afirmado: 'Afirmado', Relleno: 'Mejoramiento / Relleno' };
   // Orden en pantalla (Mejoramiento / Relleno siempre al final)
@@ -201,7 +281,8 @@
   function nuevoTramo(n) { return { id: uid(), nombre: 'Tramo ' + pad(n), longitud: '' }; }
   function estadoInicial(via) {
     via = VIAS[via] ? via : VIA_INICIAL;
-    return { via: via, ancho: '4.00', capSel: 25, capOtro: '', capas: capasPorDefecto(via), tramos: [nuevoTramo(1)] };
+    return { tab: 'vol', via: via, ancho: '4.00', capSel: 25, capOtro: '', capas: capasPorDefecto(via),
+      tramos: [nuevoTramo(1)], cl: clInicial() };
   }
   function ordenarCapas() {
     S.capas.sort(function (a, b) { return ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo); });
@@ -227,6 +308,15 @@
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || !Array.isArray(S.capas) || !Array.isArray(S.tramos)) S = estadoInicial();
   normalizar();
+  if (!S.cl || typeof S.cl !== 'object') S.cl = clInicial();
+  if (S.tab !== 'cl') S.tab = 'vol';
+  if (S.capSel !== 'otro' && CAPACIDADES.indexOf(S.capSel) < 0) S.capSel = 25;
+  if (S.cl.cisSel !== 'otro' && CISTERNAS.indexOf(S.cl.cisSel) < 0) S.cl.cisSel = 30;
+
+  var FUNDOS;   // fundos guardados por el usuario
+  try { FUNDOS = JSON.parse(localStorage.getItem(KEY_FUNDOS)); } catch (e) { FUNDOS = null; }
+  if (!Array.isArray(FUNDOS)) FUNDOS = [];
+  function guardarFundos() { try { localStorage.setItem(KEY_FUNDOS, JSON.stringify(FUNDOS)); } catch (e) {} }
 
   function guardar() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function capacidad() { return S.capSel === 'otro' ? num(S.capOtro) : S.capSel; }
@@ -241,16 +331,12 @@
   function renderGenerales() {
     $('ancho').value = S.ancho;
     $('capOtro').value = S.capOtro;
-    $('chips').innerHTML = CAPACIDADES.map(function (c) {
-      return '<button type="button" data-cap="' + c + '" class="' + (S.capSel === c ? 'on' : '') + '">' + c + '</button>';
-    }).join('') + '<button type="button" data-cap="otro" class="' + (S.capSel === 'otro' ? 'on' : '') +
-      '" style="grid-column: span 2">Otro</button>';
+    $('capSel').value = String(S.capSel);
     $('otroWrap').hidden = S.capSel !== 'otro';
     marcarInvalidos();
   }
-  $('chips').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    var v = b.getAttribute('data-cap');
+  $('capSel').addEventListener('change', function () {
+    var v = this.value;
     S.capSel = v === 'otro' ? 'otro' : Number(v);
     renderGenerales(); actualizar();
     if (v === 'otro') $('capOtro').focus();
@@ -459,12 +545,196 @@
     out.innerHTML = html;
   }
 
+  /* ---------- Pestañas ---------- */
+  function renderTab() {
+    $('tab-vol').hidden = S.tab !== 'vol';
+    $('tab-cl').hidden = S.tab !== 'cl';
+    $('tabs').querySelectorAll('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === S.tab); });
+  }
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (!b) return;
+    S.tab = b.getAttribute('data-tab'); guardar(); renderTab(); window.scrollTo(0, 0);
+  });
+
+  /* ---------- Cloruro ---------- */
+  function fundoBase(id) { return FUNDOS_BASE.filter(function (f) { return f.id === id; })[0]; }
+  function fundoGuardado(id) { return FUNDOS.filter(function (f) { return f.id === id; })[0]; }
+  // Fundo y dosis en uso: { nombre, batido, sello, tipo: 'base' | 'guardado' | 'pers' }
+  function fundoActual() {
+    var f = fundoBase(S.cl.fundo);
+    if (f) return { nombre: f.nombre, batido: f.batido, sello: f.sello, tipo: 'base' };
+    f = fundoGuardado(S.cl.fundo);
+    if (f) return { nombre: String(f.nombre).trim() || '(sin nombre)', batido: f.batido, sello: f.sello, tipo: 'guardado', ref: f };
+    S.cl.fundo = 'pers';
+    return { nombre: 'Personalizado', batido: S.cl.persBatido, sello: S.cl.persSello, tipo: 'pers' };
+  }
+  function cisternaT() { return S.cl.cisSel === 'otro' ? num(S.cl.cisOtro) : S.cl.cisSel; }
+
+  function renderFundoSelect() {
+    fundoActual();   // si el fundo elegido ya no existe, pasa a Personalizado
+    var opt = function (id, nombre) {
+      return '<option value="' + esc(id) + '"' + (S.cl.fundo === id ? ' selected' : '') + '>' + esc(String(nombre).trim() || '(sin nombre)') + '</option>';
+    };
+    $('fundo').innerHTML = FUNDOS_BASE.map(function (f) { return opt(f.id, f.nombre); }).join('') +
+      (FUNDOS.length ? '<optgroup label="Mis fundos">' + FUNDOS.map(function (f) { return opt(f.id, f.nombre); }).join('') + '</optgroup>' : '') +
+      opt('pers', 'Personalizado');
+    $('fundo').value = S.cl.fundo;
+  }
+  function inputDosis(attr, k, v) {
+    return '<div><label class="f">' + (k === 'batido' ? 'Batido' : 'Sello') + ' (kg/m²)</label>' +
+      '<input type="text" inputmode="decimal" ' + attr + '="' + k + '" value="' + esc(v) + '" autocomplete="off"></div>';
+  }
+  function renderFundoPanel() {
+    var f = fundoActual(), html;
+    if (f.tipo === 'base') {
+      html = '<div class="dosis-fija"><div>Batido<b>' + f2(num(f.batido)) + '</b>kg/m²</div>' +
+        '<div>Sello<b>' + f2(num(f.sello)) + '</b>kg/m²</div></div>' +
+        '<p class="note">Dosis fija de este fundo. Para otras dosis elige «Personalizado» y guárdalas como fundo nuevo.</p>';
+    } else if (f.tipo === 'guardado') {
+      html = '<label class="f">Nombre del fundo</label><input type="text" data-f="nombre" value="' + esc(f.nombre) + '" autocomplete="off">' +
+        '<div class="grid2">' + inputDosis('data-f', 'batido', f.batido) + inputDosis('data-f', 'sello', f.sello) + '</div>' +
+        '<p class="note">Los cambios de este fundo se guardan solos.</p>' +
+        '<div class="row-btns"><button type="button" class="btn-del" id="fBorrar">Borrar fundo</button></div>';
+    } else {
+      html = '<div class="grid2">' + inputDosis('data-p', 'batido', S.cl.persBatido) + inputDosis('data-p', 'sello', S.cl.persSello) + '</div>' +
+        '<label class="f" for="fNuevo">Guardar estas dosis como fundo nuevo</label>' +
+        '<input type="text" id="fNuevo" placeholder="Nombre del fundo (ej. Vanguard Nasca)" autocomplete="off">' +
+        '<div class="row-btns"><button type="button" class="btn" id="fGuardar">Guardar fundo</button></div>';
+    }
+    $('fundoPanel').innerHTML = html;
+    marcarDosis();
+  }
+  function marcarDosis() {
+    $('fundoPanel').querySelectorAll('[data-f="batido"],[data-f="sello"],[data-p]').forEach(function (i) {
+      i.classList.toggle('bad', !(num(i.value) > 0));
+    });
+    $('cisOtro').classList.toggle('bad', S.cl.cisSel === 'otro' && !(num(S.cl.cisOtro) > 0));
+  }
+  $('fundo').addEventListener('change', function () {
+    S.cl.fundo = this.value; renderFundoPanel(); actualizar();
+  });
+  $('fundoPanel').addEventListener('input', function (e) {
+    var p = e.target.getAttribute('data-p'), k = e.target.getAttribute('data-f');
+    if (p) { S.cl[p === 'batido' ? 'persBatido' : 'persSello'] = e.target.value; }
+    else if (k) {
+      var f = fundoGuardado(S.cl.fundo); if (!f) return;
+      f[k] = e.target.value; guardarFundos();
+      if (k === 'nombre') {
+        var o = $('fundo').querySelector('option[value="' + CSS.escape(f.id) + '"]');
+        if (o) o.textContent = f.nombre || '(sin nombre)';
+      }
+    } else return;
+    marcarDosis(); actualizar();
+  });
+  $('fundoPanel').addEventListener('click', function (e) {
+    if (e.target.id === 'fGuardar') {
+      var nombre = $('fNuevo').value.trim();
+      if (!nombre) { alert('Escribe el nombre del fundo.'); $('fNuevo').focus(); return; }
+      if (!(num(S.cl.persBatido) > 0) || !(num(S.cl.persSello) > 0)) { alert('Revisa las dosis de batido y sello.'); return; }
+      var f = { id: 'f_' + uid(), nombre: nombre, batido: S.cl.persBatido, sello: S.cl.persSello };
+      FUNDOS.push(f); guardarFundos();
+      S.cl.fundo = f.id; renderFundoSelect(); renderFundoPanel(); actualizar();
+    } else if (e.target.id === 'fBorrar') {
+      var g = fundoGuardado(S.cl.fundo); if (!g) return;
+      if (!confirm('¿Borrar el fundo "' + g.nombre + '"?')) return;
+      FUNDOS = FUNDOS.filter(function (x) { return x !== g; }); guardarFundos();
+      S.cl.fundo = 'pisco'; renderFundoSelect(); renderFundoPanel(); actualizar();
+    }
+  });
+  function renderCisterna() {
+    $('cisSel').value = String(S.cl.cisSel);
+    $('cisOtro').value = S.cl.cisOtro;
+    $('cisOtroWrap').hidden = S.cl.cisSel !== 'otro';
+    marcarDosis();
+  }
+  $('cisSel').addEventListener('change', function () {
+    var v = this.value;
+    S.cl.cisSel = v === 'otro' ? 'otro' : Number(v);
+    renderCisterna(); actualizar();
+    if (v === 'otro') $('cisOtro').focus();
+  });
+  $('cisOtro').addEventListener('input', function () { S.cl.cisOtro = this.value; marcarDosis(); actualizar(); });
+  $('clCamino').addEventListener('click', function (e) {
+    if (e.target.id === 'irVol') { S.tab = 'vol'; guardar(); renderTab(); $('tramos').scrollIntoView({ block: 'start' }); }
+  });
+
+  // Calcula batido y sello con los mismos tramos y el ancho general
+  function calcularClorurosTodo() {
+    var f = fundoActual(), t = cisternaT();
+    return {
+      fundo: f, t: t,
+      batido: C.calcularCloruro(S.tramos, S.ancho, f.batido, t * 1000),
+      sello: C.calcularCloruro(S.tramos, S.ancho, f.sello, t * 1000)
+    };
+  }
+  function renderCloruro() {
+    var R = calcularClorurosTodo(), anchoOk = num(S.ancho) > 0;
+    var validos = S.tramos.filter(function (t) { return num(t.longitud) > 0; });
+    var totalL = validos.reduce(function (s, t) { return s + num(t.longitud); }, 0);
+    $('clSub').textContent = R.fundo.nombre + ' · cisterna ' + (R.t > 0 ? f2(R.t) + ' t' : '—') +
+      ' · ancho ' + (anchoOk ? f2(num(S.ancho)) + ' m' : '—');
+    var caja = function (titulo, r) {
+      return '<div><h3>' + titulo + '</h3>' + (r
+        ? '<div class="num">' + f2m(r.kgMl) + '</div><span class="u">kg / ml</span>' +
+          '<div class="num">' + f2m(r.rinde) + '</div><span class="u">ml que rinde una cisterna</span>' +
+          (r.total.kg > 0 ? '<div class="tot">Total: <b>' + f2m(r.total.kg / 1000) + ' t</b><br><b>' + r.total.cisternas +
+            '</b> cisternas por tramo · <b>' + r.total.cisternasUnFrente + '</b> un solo frente</div>' : '')
+        : '<p class="err">Revisa dosis, cisterna y ancho.</p>') + '</div>';
+    };
+    $('clControl').innerHTML = '<div class="control">' + caja('Batido', R.batido) + caja('Sello', R.sello) + '</div>';
+
+    $('clCamino').innerHTML = '<p>Ancho general: <b>' + (anchoOk ? f2(num(S.ancho)) + ' m' : '<span class="err">no válido</span>') +
+      '</b><br>Tramos: <b>' + validos.length + '</b> · longitud total <b>' + f2m(totalL) + ' ml</b></p>' +
+      '<p class="note">Se usan los mismos tramos y el ancho de la pestaña Volquetes.</p>' +
+      '<button type="button" class="btn-sec" style="width:100%" id="irVol">Editar ancho y tramos</button>';
+
+    var out = $('clRes');
+    if (!validos.length) { out.innerHTML = '<p class="muted">Ingresa la longitud de al menos un tramo en la pestaña Volquetes.</p>'; return; }
+    var cap = R.t * 1000;
+    var tabla = function (titulo, dosis, r) {
+      if (!r) return '<div class="fase"><h3>' + titulo + '</h3><p class="err">Datos incompletos.</p></div>';
+      var filas = r.filas.filter(function (f) { return f.longitud > 0; }).map(function (f) {
+        return '<tr><td>' + esc(f.nombre) + '</td><td>' + f2m(f.longitud) + '</td><td>' + f2m(f.kg) + '</td><td class="v">' + f.cisternas +
+          '</td><td>' + f2m(f.kg / 1000) + '</td><td>' + f2m(f.sobrante) + '</td></tr>';
+      }).join('');
+      var t = r.total;
+      return '<div class="fase"><h3>' + titulo + ' <small class="muted">(' + f2(num(dosis)) + ' kg/m² · ' + f2m(r.kgMl) + ' kg/ml · rinde ' +
+        f2m(r.rinde) + ' ml/cisterna)</small></h3>' +
+        '<div class="tbl"><table><thead><tr><th>Tramo</th><th>Long. (ml)</th><th>Sal (kg)</th><th>Cisternas</th><th>Sal (t)</th>' +
+        '<th>Sobrante (kg)</th></tr></thead><tbody>' + filas +
+        '<tr class="total"><td>TOTAL</td><td>' + f2m(t.longitud) + '</td><td>' + f2m(t.kg) + '</td><td class="v">' + t.cisternas +
+        '</td><td>' + f2m(t.kg / 1000) + '</td><td>' + f2m(t.sobrante) + '</td></tr>' +
+        '<tr class="total"><td colspan="3" style="text-align:left">Cisternas como un solo frente</td><td class="v">' + t.cisternasUnFrente +
+        '</td><td></td><td>' + f2m(t.cisternasUnFrente * cap - t.kg) + '</td></tr></tbody></table></div></div>';
+    };
+    out.innerHTML = tabla('Batido', R.fundo.batido, R.batido) + tabla('Sello', R.fundo.sello, R.sello);
+  }
+  function textoCloruro() {
+    var R = calcularClorurosTodo();
+    var L = ['', '*CLORURO*', 'Fundo: ' + R.fundo.nombre + ' (batido ' + f2(num(R.fundo.batido)) + ' / sello ' + f2(num(R.fundo.sello)) + ' kg/m2)',
+      'Cisterna: ' + (R.t > 0 ? f2(R.t) : '—') + ' t'];
+    [['Batido', R.batido], ['Sello', R.sello]].forEach(function (x) {
+      var r = x[1];
+      L.push('', '*' + x[0] + '*');
+      if (!r) { L.push('Datos incompletos'); return; }
+      L.push(f2m(r.kgMl) + ' kg/ml | rinde ' + f2m(r.rinde) + ' ml/cisterna');
+      r.filas.forEach(function (f) {
+        if (!(f.longitud > 0)) return;
+        L.push('- ' + f.nombre + ': ' + f2m(f.kg) + ' kg -> ' + f.cisternas + ' cisterna' + (f.cisternas === 1 ? '' : 's') +
+          ' (sobra ' + f2m(f.sobrante) + ' kg)');
+      });
+      L.push('Total: ' + f2m(r.total.kg) + ' kg (' + f2m(r.total.kg / 1000) + ' t)');
+      L.push('Cisternas por tramo: ' + r.total.cisternas + ' | Un solo frente: ' + r.total.cisternasUnFrente);
+    });
+    return L.join('\n');
+  }
+
   /* ---------- WhatsApp ---------- */
   function textoResumen() {
     var cap = capacidad();
     var L = ['*CALC VOLQUETES*', 'Tipo de vía: ' + VIAS[S.via].nombre, 'Ancho camino: ' + f2(num(S.ancho)) + ' m', 'Volquete: ' + (cap > 0 ? f2(cap) : '—') + ' m3', '', '*Tramos:*'];
     S.tramos.forEach(function (t) { L.push('- ' + t.nombre + ': ' + (num(t.longitud) > 0 ? f2(num(t.longitud)) : '—') + ' ml'); });
-    if (!(cap > 0) || !(num(S.ancho) > 0)) return L.join('\n');
+    if (!(cap > 0) || !(num(S.ancho) > 0)) return L.join('\n') + '\n' + textoCloruro();
     var R = C.calcularTodo(estadoCalc());
     R.capas.forEach(function (x) {
       var c = x.capa, r = x.res;
@@ -481,19 +751,23 @@
       L.push('Viajes por tramo: ' + r.total.viajes + ' | Un solo frente: ' + r.total.viajesUnFrente);
     });
     L.push('', '*TOTAL GENERAL: ' + R.totalPorTramo + ' viajes* (un solo frente: ' + R.totalUnFrente + ')');
-    return L.join('\n');
+    return L.join('\n') + '\n' + textoCloruro();
   }
   $('btnWa').addEventListener('click', function () {
     window.open('https://wa.me/?text=' + encodeURIComponent(textoResumen()), '_blank');
   });
 
   $('btnLimpiar').addEventListener('click', function () {
-    if (!confirm('¿Borrar todos los datos y volver a los valores por defecto?')) return;
-    S = estadoInicial(S.via); guardar(); renderTodo();
+    if (!confirm('¿Borrar todos los datos y volver a los valores por defecto?\n(Los fundos guardados se conservan.)')) return;
+    var tab = S.tab;
+    S = estadoInicial(S.via); S.tab = tab; guardar(); renderTodo();
   });
 
-  function actualizar() { guardar(); marcarInvalidos(); renderResultados(); }
-  function renderTodo() { renderVia(); renderGenerales(); renderCapas(); renderTramos(); renderResultados(); }
+  function actualizar() { guardar(); marcarInvalidos(); renderResultados(); renderCloruro(); }
+  function renderTodo() {
+    renderTab(); renderVia(); renderGenerales(); renderCapas(); renderTramos(); renderResultados();
+    renderFundoSelect(); renderFundoPanel(); renderCisterna(); renderCloruro();
+  }
   renderTodo();
 
   if ('serviceWorker' in navigator) {
