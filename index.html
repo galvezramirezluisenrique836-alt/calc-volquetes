@@ -59,6 +59,14 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .capa { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
   .capa.off { opacity: .55; }
+  .seg-via { grid-template-columns: 1fr; }
+  .seg-via button + button { border-top: 2px solid var(--accent); }
+  .seg-via button { min-height: 68px; font-size: 1.15rem; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; line-height: 1.2; }
+  .seg-via small { font-weight: 500; font-size: .8rem; opacity: .8; margin-top: 2px; }
+  .capa-title { flex: 1; font-size: 1.25rem; font-weight: 800; padding: 6px 0; }
+  .capa-title small { display: block; font-size: .8rem; font-weight: 500; color: var(--muted); }
+  .add-row .btn { flex: 1 1 100%; }
   .capa-top { display: flex; gap: 8px; align-items: flex-end; }
   .capa-top > div { flex: 1; }
   .capa-top label.f { margin-top: 0; }
@@ -120,7 +128,16 @@
 
 <main>
   <section class="card">
-    <h2><span class="n">1</span> Datos generales</h2>
+    <h2><span class="n">1</span> Tipo de vía</h2>
+    <div class="seg seg-via" id="via">
+      <button type="button" data-via="afirmado">Afirmado<small>Capa: Afirmado</small></button>
+      <button type="button" data-via="cloruro">Estabilizada con cloruro<small>Capas: Subbase + Base</small></button>
+      <button type="button" data-via="asfaltico">Pavimento asfáltico<small>Capas: Subbase + Base</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span> Datos generales</h2>
     <label class="f" for="ancho">Ancho del camino (m)</label>
     <input type="text" inputmode="decimal" id="ancho" autocomplete="off">
     <label class="f">Capacidad del volquete (m³)</label>
@@ -132,19 +149,19 @@
   </section>
 
   <section class="card">
-    <h2><span class="n">2</span> Capas</h2>
+    <h2><span class="n">3</span> Capas <small class="muted" id="viaTag" style="font-weight:400"></small></h2>
     <div id="capas"></div>
-    <button type="button" class="btn" style="width:100%" id="addCapa">+ Agregar capa</button>
+    <div class="add-row" id="addCapa"></div>
   </section>
 
   <section class="card">
-    <h2><span class="n">3</span> Tramos</h2>
+    <h2><span class="n">4</span> Tramos</h2>
     <div id="tramos"></div>
     <button class="btn" style="width:100%" id="addTramo">+ Agregar tramo</button>
   </section>
 
   <section class="card">
-    <h2><span class="n">4</span> Resultados</h2>
+    <h2><span class="n">5</span> Resultados</h2>
     <div id="resultados"></div>
   </section>
 </main>
@@ -161,22 +178,55 @@
   var C = window.CalcVolquetes, f2 = C.f2, num = C.num;
   var KEY = 'calc-volquetes-v1';
   var CAPACIDADES = [6, 8, 10, 15, 20, 25];
-  var TIPOS = ['Subbase', 'Base', 'Afirmado', 'Relleno', 'Otro'];
+  // Nombre que se muestra de cada tipo de capa
+  var NOMBRES = { Subbase: 'Subbase', Base: 'Base', Afirmado: 'Afirmado', Relleno: 'Mejoramiento / Relleno' };
+  // Orden en pantalla (Mejoramiento / Relleno siempre al final)
+  var ORDEN = ['Subbase', 'Base', 'Afirmado', 'Relleno'];
+  // Tipo de vía: capas que se cargan por defecto y capas permitidas.
+  // Afirmado NUNCA convive con Subbase o Base.
+  var VIAS = {
+    afirmado:  { nombre: 'Afirmado',                 defecto: ['Afirmado'],        permitidas: ['Afirmado', 'Relleno'] },
+    cloruro:   { nombre: 'Estabilizada con cloruro', defecto: ['Subbase', 'Base'], permitidas: ['Subbase', 'Base', 'Relleno'] },
+    asfaltico: { nombre: 'Pavimento asfáltico',      defecto: ['Subbase', 'Base'], permitidas: ['Subbase', 'Base', 'Relleno'] }
+  };
+  var VIA_INICIAL = 'afirmado';
 
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function nuevaCapa(tipo) {
-    return { id: uid(), tipo: tipo, nombre: tipo, activa: true, espesor: '0.20',
+    return { id: uid(), tipo: tipo, nombre: NOMBRES[tipo], activa: true, espesor: '0.20',
       tipoEspesor: 'suelto', factor: '1.15', ancho: '' };
   }
+  function capasPorDefecto(via) { return VIAS[via].defecto.map(nuevaCapa); }
   function pad(n) { return n < 10 ? '0' + n : String(n); }
   function nuevoTramo(n) { return { id: uid(), nombre: 'Tramo ' + pad(n), longitud: '' }; }
-  function estadoInicial() {
-    return { ancho: '4.00', capSel: 25, capOtro: '', capas: [nuevaCapa('Subbase')], tramos: [nuevoTramo(1)] };
+  function estadoInicial(via) {
+    via = VIAS[via] ? via : VIA_INICIAL;
+    return { via: via, ancho: '4.00', capSel: 25, capOtro: '', capas: capasPorDefecto(via), tramos: [nuevoTramo(1)] };
+  }
+  function ordenarCapas() {
+    S.capas.sort(function (a, b) { return ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo); });
+  }
+  // Deja solo capas válidas para el tipo de vía (una de cada tipo). Sirve también para datos guardados antes.
+  function normalizar() {
+    if (!VIAS[S.via]) {
+      var tipos = S.capas.map(function (c) { return c.tipo; });
+      var soloAfirmado = tipos.indexOf('Afirmado') >= 0 && tipos.indexOf('Subbase') < 0 && tipos.indexOf('Base') < 0;
+      // Datos guardados antes de existir el tipo de vía
+      S.via = soloAfirmado || !tipos.length ? 'afirmado' : 'cloruro';
+    }
+    var permitidas = VIAS[S.via].permitidas, vistos = {};
+    S.capas = S.capas.filter(function (c) {
+      if (permitidas.indexOf(c.tipo) < 0 || vistos[c.tipo]) return false;
+      vistos[c.tipo] = true; c.nombre = NOMBRES[c.tipo]; return true;
+    });
+    if (!S.capas.length) S.capas = capasPorDefecto(S.via);
+    ordenarCapas();
   }
 
   var S;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || !Array.isArray(S.capas) || !Array.isArray(S.tramos)) S = estadoInicial();
+  normalizar();
 
   function guardar() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function capacidad() { return S.capSel === 'otro' ? num(S.capOtro) : S.capSel; }
@@ -213,12 +263,9 @@
     $('capas').innerHTML = S.capas.length ? S.capas.map(function (c) {
       var anchoGen = num(S.ancho) > 0 ? f2(num(S.ancho)) : '—';
       return '<div class="capa' + (c.activa ? '' : ' off') + '" data-id="' + c.id + '">' +
-        '<div class="capa-top"><div><label class="f">Tipo de capa</label><select data-k="tipo" aria-label="Tipo de capa">' +
-        TIPOS.map(function (t) { return '<option value="' + t + '"' + (c.tipo === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
-        '</select></div>' +
+        '<div class="capa-top"><div class="capa-title">' + esc(NOMBRES[c.tipo]) +
+        (c.tipo === 'Relleno' ? '<small>capa opcional</small>' : '') + '</div>' +
         '<button type="button" class="btn-del" data-act="del-capa" aria-label="Eliminar capa">✕</button></div>' +
-        (c.tipo === 'Otro' ? '<label class="f">Nombre de la capa</label><input type="text" data-k="nombre" value="' +
-          esc(c.nombre) + '" placeholder="ej. Mejoramiento">' : '') +
         '<label class="switch"><input type="checkbox" data-k="activa"' + (c.activa ? ' checked' : '') + '> Incluir en el cálculo</label>' +
         '<label class="f">Tipo de espesor</label>' +
         '<div class="seg"><button type="button" data-te="suelto" class="' + (c.tipoEspesor === 'suelto' ? 'on' : '') + '">Suelto</button>' +
@@ -232,6 +279,7 @@
         '<div class="esp" data-esp></div></div>';
     }).join('') : '<p class="muted">No hay capas. Agrega una.</p>';
     actualizarEspesores();
+    renderAddCapa();
   }
   function actualizarEspesores() {
     S.capas.forEach(function (c) {
@@ -244,25 +292,56 @@
         : '<span class="err">Revisa el espesor y el factor.</span>';
     });
   }
-  $('addCapa').addEventListener('click', function () {
-    // Propone el primer tipo aún no usado (Subbase, Base, Afirmado, Relleno); se cambia con el desplegable
+  // Botones para agregar las capas permitidas que aún no están (Mejoramiento / Relleno es la opcional)
+  function renderAddCapa() {
     var usados = S.capas.map(function (c) { return c.tipo; });
-    var tipo = TIPOS.filter(function (t) { return t !== 'Otro' && usados.indexOf(t) < 0; })[0] || 'Otro';
-    S.capas.push(nuevaCapa(tipo));
+    $('addCapa').innerHTML = VIAS[S.via].permitidas.filter(function (t) { return usados.indexOf(t) < 0; })
+      .map(function (t) {
+        return '<button type="button" class="' + (t === 'Relleno' ? 'btn' : 'btn-sec') + '" data-tipo="' + t + '">+ Agregar ' +
+          NOMBRES[t] + (t === 'Relleno' ? ' (opcional)' : '') + '</button>';
+      }).join('');
+    $('viaTag').textContent = '· ' + VIAS[S.via].nombre;
+  }
+  $('addCapa').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tipo]'); if (!b) return;
+    var tipo = b.getAttribute('data-tipo');
+    if (VIAS[S.via].permitidas.indexOf(tipo) < 0) return;
+    S.capas.push(nuevaCapa(tipo)); ordenarCapas();
     renderCapas(); actualizar();
-    var cards = document.querySelectorAll('.capa'); var last = cards[cards.length - 1];
-    if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    var card = document.querySelector('.capa[data-id="' + S.capas.filter(function (c) { return c.tipo === tipo; })[0].id + '"]');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
-  $('capas').addEventListener('change', function (e) {
-    if (e.target.getAttribute('data-k') !== 'tipo') return;
-    var c = findCapa(e.target.closest('.capa').getAttribute('data-id'));
-    c.tipo = e.target.value;
-    c.nombre = c.tipo;
-    renderCapas(); actualizar();
+
+  /* ---------- Tipo de vía ---------- */
+  function renderVia() {
+    $('via').querySelectorAll('[data-via]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-via') === S.via); });
+  }
+  // ¿Las capas actuales son exactamente las de fábrica? (entonces no hace falta preguntar)
+  function capasSinCambios() {
+    var def = VIAS[S.via].defecto;
+    return S.capas.length === def.length && S.capas.every(function (c, i) {
+      return c.tipo === def[i] && c.activa && num(c.espesor) === 0.2 && c.tipoEspesor === 'suelto' &&
+        num(c.factor) === 1.15 && String(c.ancho) === '';
+    });
+  }
+  $('via').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-via]'); if (!b) return;
+    var via = b.getAttribute('data-via');
+    if (via === S.via) return;
+    // Cloruro <-> asfáltico usan las mismas capas: se conservan los datos ingresados
+    if (VIAS[via].permitidas.join() === VIAS[S.via].permitidas.join()) {
+      S.via = via; renderVia(); renderAddCapa(); actualizar(); return;
+    }
+    if (!capasSinCambios() && !confirm('Al cambiar a "' + VIAS[via].nombre + '" se cargarán sus capas por defecto (' +
+        VIAS[via].defecto.join(' + ') + ' 0.20 m) y se reemplazarán las capas actuales. ¿Continuar?')) return;
+    S.via = via;
+    S.capas = capasPorDefecto(via);
+    renderVia(); renderCapas(); actualizar();
   });
+
   $('capas').addEventListener('input', function (e) {
     var card = e.target.closest('.capa'); var k = e.target.getAttribute('data-k');
-    if (!card || !k || k === 'tipo') return;
+    if (!card || !k) return;
     var c = findCapa(card.getAttribute('data-id'));
     if (k === 'activa') { c.activa = e.target.checked; card.classList.toggle('off', !c.activa); }
     else c[k] = e.target.value;
@@ -371,7 +450,7 @@
         '</div>';
     }).join('');
 
-    html += '<div class="resumen"><div>Viajes totales (todas las capas, por tramo)</div>' +
+    html += '<div class="resumen"><div><b>' + esc(VIAS[S.via].nombre) + '</b></div><div>Viajes totales (todas las capas, por tramo)</div>' +
       '<div class="big">' + R.totalPorTramo + '</div>' +
       '<div>Como un solo frente: <b>' + R.totalUnFrente + '</b> · Volquete ' + f2(cap) + ' m³</div><ul>' +
       R.capas.map(function (x) {
@@ -383,7 +462,7 @@
   /* ---------- WhatsApp ---------- */
   function textoResumen() {
     var cap = capacidad();
-    var L = ['*CALC VOLQUETES*', 'Ancho camino: ' + f2(num(S.ancho)) + ' m', 'Volquete: ' + (cap > 0 ? f2(cap) : '—') + ' m3', '', '*Tramos:*'];
+    var L = ['*CALC VOLQUETES*', 'Tipo de vía: ' + VIAS[S.via].nombre, 'Ancho camino: ' + f2(num(S.ancho)) + ' m', 'Volquete: ' + (cap > 0 ? f2(cap) : '—') + ' m3', '', '*Tramos:*'];
     S.tramos.forEach(function (t) { L.push('- ' + t.nombre + ': ' + (num(t.longitud) > 0 ? f2(num(t.longitud)) : '—') + ' ml'); });
     if (!(cap > 0) || !(num(S.ancho) > 0)) return L.join('\n');
     var R = C.calcularTodo(estadoCalc());
@@ -410,11 +489,11 @@
 
   $('btnLimpiar').addEventListener('click', function () {
     if (!confirm('¿Borrar todos los datos y volver a los valores por defecto?')) return;
-    S = estadoInicial(); guardar(); renderTodo();
+    S = estadoInicial(S.via); guardar(); renderTodo();
   });
 
   function actualizar() { guardar(); marcarInvalidos(); renderResultados(); }
-  function renderTodo() { renderGenerales(); renderCapas(); renderTramos(); renderResultados(); }
+  function renderTodo() { renderVia(); renderGenerales(); renderCapas(); renderTramos(); renderResultados(); }
   renderTodo();
 
   if ('serviceWorker' in navigator) {

@@ -6,6 +6,13 @@ Calculadora web instalable (PWA) para estimar cuántos volquetes de material gra
 
 En Chrome para Android: abre el enlace → menú ⋮ → *Instalar app* / *Agregar a pantalla principal*. Funciona sin internet.
 
+## Tipo de vía
+- **Afirmado**: capa Afirmado (nunca junto con Subbase o Base).
+- **Estabilizada con cloruro**: Subbase + Base.
+- **Pavimento asfáltico**: Subbase + Base.
+
+En los tres se puede agregar la capa opcional **Mejoramiento / Relleno**.
+
 ## Fórmulas (por capa)
 - Suelto: esp_suelto = espesor; esp_comp = espesor / factor
 - Compactado: esp_suelto = espesor × factor; esp_comp = espesor
