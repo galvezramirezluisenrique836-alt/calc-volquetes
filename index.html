@@ -59,8 +59,15 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .capa { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
   .capa.off { opacity: .55; }
-  .capa-top { display: flex; gap: 8px; align-items: center; }
-  .capa-top input { font-weight: 700; }
+  .capa-top { display: flex; gap: 8px; align-items: flex-end; }
+  .capa-top > div { flex: 1; }
+  .capa-top label.f { margin-top: 0; }
+  select { width: 100%; font: inherit; font-size: 1.15rem; font-weight: 700; padding: 12px 40px 12px 12px;
+    min-height: 54px; border-radius: 10px; border: 2px solid var(--accent); background-color: var(--input);
+    color: var(--text); appearance: none; -webkit-appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%), linear-gradient(135deg, var(--text) 50%, transparent 50%);
+    background-position: calc(100% - 22px) 50%, calc(100% - 15px) 50%; background-size: 7px 7px; background-repeat: no-repeat; }
+  select:focus { outline: 3px solid var(--accent); }
   .tag { font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
   .esp { margin-top: 12px; background: var(--soft); border-radius: 10px; padding: 10px 12px; font-size: 1rem; }
   .esp b { font-size: 1.1rem; }
@@ -127,8 +134,7 @@
   <section class="card">
     <h2><span class="n">2</span> Capas</h2>
     <div id="capas"></div>
-    <div class="tag">Agregar capa:</div>
-    <div class="add-row" id="addCapa"></div>
+    <button type="button" class="btn" style="width:100%" id="addCapa">+ Agregar capa</button>
   </section>
 
   <section class="card">
@@ -207,9 +213,12 @@
     $('capas').innerHTML = S.capas.length ? S.capas.map(function (c) {
       var anchoGen = num(S.ancho) > 0 ? f2(num(S.ancho)) : '—';
       return '<div class="capa' + (c.activa ? '' : ' off') + '" data-id="' + c.id + '">' +
-        '<div class="tag">' + esc(c.tipo) + '</div>' +
-        '<div class="capa-top"><input type="text" data-k="nombre" value="' + esc(c.nombre) + '" aria-label="Nombre de la capa">' +
+        '<div class="capa-top"><div><label class="f">Tipo de capa</label><select data-k="tipo" aria-label="Tipo de capa">' +
+        TIPOS.map(function (t) { return '<option value="' + t + '"' + (c.tipo === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
+        '</select></div>' +
         '<button type="button" class="btn-del" data-act="del-capa" aria-label="Eliminar capa">✕</button></div>' +
+        (c.tipo === 'Otro' ? '<label class="f">Nombre de la capa</label><input type="text" data-k="nombre" value="' +
+          esc(c.nombre) + '" placeholder="ej. Mejoramiento">' : '') +
         '<label class="switch"><input type="checkbox" data-k="activa"' + (c.activa ? ' checked' : '') + '> Incluir en el cálculo</label>' +
         '<label class="f">Tipo de espesor</label>' +
         '<div class="seg"><button type="button" data-te="suelto" class="' + (c.tipoEspesor === 'suelto' ? 'on' : '') + '">Suelto</button>' +
@@ -235,19 +244,25 @@
         : '<span class="err">Revisa el espesor y el factor.</span>';
     });
   }
-  $('addCapa').innerHTML = TIPOS.map(function (t) {
-    return '<button type="button" class="btn-sec" data-tipo="' + t + '">+ ' + t + '</button>';
-  }).join('');
-  $('addCapa').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    S.capas.push(nuevaCapa(b.getAttribute('data-tipo')));
+  $('addCapa').addEventListener('click', function () {
+    // Propone el primer tipo aún no usado (Subbase, Base, Afirmado, Relleno); se cambia con el desplegable
+    var usados = S.capas.map(function (c) { return c.tipo; });
+    var tipo = TIPOS.filter(function (t) { return t !== 'Otro' && usados.indexOf(t) < 0; })[0] || 'Otro';
+    S.capas.push(nuevaCapa(tipo));
     renderCapas(); actualizar();
     var cards = document.querySelectorAll('.capa'); var last = cards[cards.length - 1];
     if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
+  $('capas').addEventListener('change', function (e) {
+    if (e.target.getAttribute('data-k') !== 'tipo') return;
+    var c = findCapa(e.target.closest('.capa').getAttribute('data-id'));
+    c.tipo = e.target.value;
+    c.nombre = c.tipo;
+    renderCapas(); actualizar();
+  });
   $('capas').addEventListener('input', function (e) {
     var card = e.target.closest('.capa'); var k = e.target.getAttribute('data-k');
-    if (!card || !k) return;
+    if (!card || !k || k === 'tipo') return;
     var c = findCapa(card.getAttribute('data-id'));
     if (k === 'activa') { c.activa = e.target.checked; card.classList.toggle('off', !c.activa); }
     else c[k] = e.target.value;
